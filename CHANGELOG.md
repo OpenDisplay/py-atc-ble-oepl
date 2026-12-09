@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/OpenDisplay/py-atc-ble-oepl/compare/v1.0.0...v1.1.0) (2026-12-09)
+
+
+### Features
+
+* read the image CRC and wake reason from extended advertisements ([b87126d](https://github.com/OpenDisplay/py-atc-ble-oepl/commit/b87126d376f09698ac96c5f0c946ffadabbc3fce))
+
+
+### Bug Fixes
+
+* find tags whose last advertisement lacks the ATC data ([6893d45](https://github.com/OpenDisplay/py-atc-ble-oepl/commit/6893d45240549d0c14bf2db95c5922721b20d7f5))
+
 ## [1.0.0](https://github.com/OpenDisplay/py-atc-ble-oepl/compare/v0.9.0...v1.0.0) (2026-11-11)
 
 
