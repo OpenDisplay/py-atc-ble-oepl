@@ -80,6 +80,9 @@ class BLEImageUploader:
         self._upload_complete: asyncio.Event = asyncio.Event()
         self._upload_error: str | None = None
         self._outcome: BLEResponse | None = None
+        # The dataVer of the last image the tag accepted, from which it
+        # derives the CRC it advertises while showing it.
+        self.data_ver: int | None = None
 
     async def upload_image_block_based(self, image: Image.Image, color_scheme: int, compress: bool = True) -> bool:
         """Upload image using block-based protocol.
@@ -111,6 +114,7 @@ class BLEImageUploader:
             outcome = await self._transfer(pixel_array, data_type)
             if outcome not in (BLEResponse.UPLOAD_COMPLETE, BLEResponse.IMAGE_ALREADY_DISPLAYED):
                 raise ATCError(f"Tag answered the image with {outcome.name if outcome else None}")
+            self.data_ver = zlib.crc32(pixel_array) & 0xFFFFFFFF
             # Show it.
             await self.connection.write_command(bytes.fromhex("0003"))
             _LOGGER.info("BLE image upload completed successfully for %s", self.mac_address)
