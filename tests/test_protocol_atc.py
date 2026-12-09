@@ -5,6 +5,7 @@ import struct
 import pytest
 from conftest import build_display_info_response, build_dynamic_config_response
 
+from py_atc_ble_oepl import BLANK_IMAGE_CRC, WakeReason, image_crc
 from py_atc_ble_oepl.exceptions import BLEProtocolError
 from py_atc_ble_oepl.protocol.atc import ATCProtocol
 
@@ -112,6 +113,74 @@ class TestParseAdvertisingData:
     def test_unknown_version_raises(self, protocol: ATCProtocol):
         with pytest.raises(ValueError, match="Unsupported"):
             protocol.parse_advertising_data(bytes([99]) + bytes(15))
+
+
+class TestExtendedAdvertisingData:
+    """Version 2 with the image CRC and wake reason appended, flagged by capability 0x0200."""
+
+    def _adv(self, capabilities: int = 0x0200, img_crc: int = 0x1234, wake: int = 0x23) -> bytes:
+        buf = bytearray(14)
+        buf[0] = 2
+        buf[5:7] = capabilities.to_bytes(2, "little")
+        buf[7:9] = (3000).to_bytes(2, "little")
+        buf[9] = 21
+        buf[10] = 7  # counter
+        buf[11:13] = img_crc.to_bytes(2, "little")
+        buf[13] = wake
+        return bytes(buf)
+
+    def test_capabilities_are_parsed(self, protocol: ATCProtocol):
+        assert protocol.parse_advertising_data(self._adv(capabilities=0x0205)).capabilities == 0x0205
+
+    def test_image_crc(self, protocol: ATCProtocol):
+        assert protocol.parse_advertising_data(self._adv(img_crc=0xBEEF)).image_crc == 0xBEEF
+
+    def test_wake_reason_and_counter(self, protocol: ATCProtocol):
+        adv = protocol.parse_advertising_data(self._adv(wake=0x23))
+        assert adv.wake_reason == WakeReason.NFC
+        assert adv.wake_counter == 2
+
+    def test_nothing_pending(self, protocol: ATCProtocol):
+        adv = protocol.parse_advertising_data(self._adv(wake=0x00))
+        assert adv.wake_reason == WakeReason.TIMED
+        assert adv.wake_counter == 0
+
+    def test_unassigned_wake_code_is_kept_as_a_number(self, protocol: ATCProtocol):
+        adv = protocol.parse_advertising_data(self._adv(wake=0x1C))
+        assert adv.wake_reason == 12
+        assert not isinstance(adv.wake_reason, WakeReason)
+
+    def test_trailing_bytes_ignored_without_the_capability(self, protocol: ATCProtocol):
+        adv = protocol.parse_advertising_data(self._adv(capabilities=0x0005))
+        assert adv.image_crc is None
+        assert adv.wake_reason is None
+        assert adv.wake_counter is None
+
+    def test_capability_without_the_bytes_is_ignored(self, protocol: ATCProtocol):
+        adv = protocol.parse_advertising_data(self._adv()[:12])
+        assert adv.temperature == 21
+        assert adv.image_crc is None
+
+    def test_old_v2_has_no_extended_fields(self, protocol: ATCProtocol):
+        adv = protocol.parse_advertising_data(bytes([2]) + bytes(10))
+        assert adv.image_crc is None
+        assert adv.wake_reason is None
+
+
+class TestImageCrc:
+    """CRC-16/CCITT-FALSE over the 8-byte little-endian dataVer, as the firmware computes it."""
+
+    def test_nothing_uploaded(self):
+        assert image_crc(0) == BLANK_IMAGE_CRC == 0x313E
+
+    def test_reference_vector(self):
+        # The check value of CRC-16/CCITT-FALSE is over ASCII "123456789"; the
+        # first eight bytes of it as a little-endian integer exercise the same
+        # byte order the firmware feeds in.
+        assert image_crc(int.from_bytes(b"12345678", "little")) == 0xA12B
+
+    def test_stays_16_bit(self):
+        assert 0 <= image_crc(0xFFFFFFFFFFFFFFFF) <= 0xFFFF
 
 
 class TestParseDeviceName:

@@ -5,7 +5,7 @@ import struct
 from typing import TYPE_CHECKING
 
 from ..exceptions import BLEProtocolError
-from ..models.advertising import AdvertisingData
+from ..models.advertising import CAPABILITY_ADV_EXTENDED, AdvertisingData, WakeReason
 from ..models.capabilities import DeviceCapabilities
 from ..models.device_config import DeviceConfig, EPDPinout, FlashPinout, LEDPinout, NFCPinout
 from .constants import (
@@ -29,7 +29,8 @@ class ATCProtocol:
     - Manufacturer ID: 0x1337 (4919)
     - Service UUID: 00001337-0000-1000-8000-00805f9b34fb
     - Interrogation: CMD_GET_DISPLAY_INFO (0x0005)
-    - Advertising: Version 1 (10 bytes) and Version 2 (11 bytes with temperature)
+    - Advertising: Version 1 (10 bytes) and Version 2 (11 bytes with temperature,
+      14 with image CRC and wake reason)
     """
 
     @staticmethod
@@ -109,6 +110,9 @@ class ATCProtocol:
         Supports two advertising formats:
         - Version 1: 10 bytes (no temperature)
         - Version 2: 11 bytes (with temperature)
+        - Version 2 with CAPABILITY_ADV_EXTENDED: 14 bytes, adding the image
+          CRC and wake reason after the counter. They were appended rather than
+          given a version of their own, so an older reader still accepts them.
 
         Args:
             data: Manufacturer-specific advertising data
@@ -131,6 +135,7 @@ class ATCProtocol:
 
                 hw_type = int.from_bytes(data[1:3], "little")
                 fw_version = int.from_bytes(data[3:5], "little")
+                capabilities = int.from_bytes(data[5:7], "little")
                 battery_mv = int.from_bytes(data[7:9], "little")
                 battery_pct = cls._calculate_battery_percentage(battery_mv)
 
@@ -141,6 +146,7 @@ class ATCProtocol:
                     hw_type=hw_type,
                     fw_version=fw_version,
                     version=version,
+                    capabilities=capabilities,
                 )
 
             elif version == 2:
@@ -149,9 +155,19 @@ class ATCProtocol:
 
                 hw_type = int.from_bytes(data[1:3], "little")
                 fw_version = int.from_bytes(data[3:5], "little")
+                capabilities = int.from_bytes(data[5:7], "little")
                 battery_mv = int.from_bytes(data[7:9], "little")
                 battery_pct = cls._calculate_battery_percentage(battery_mv)
                 temperature = struct.unpack("<b", data[9:10])[0]
+
+                image_crc = wake_reason = wake_counter = None
+                # The capability says the bytes are meant; the length that
+                # they arrived.
+                if capabilities & CAPABILITY_ADV_EXTENDED and len(data) >= 14:
+                    image_crc = int.from_bytes(data[11:13], "little")
+                    wake_counter = data[13] >> 4
+                    code = data[13] & 0x0F
+                    wake_reason = WakeReason(code) if code in WakeReason._value2member_map_ else code
 
                 return AdvertisingData(
                     battery_mv=battery_mv,
@@ -160,6 +176,10 @@ class ATCProtocol:
                     hw_type=hw_type,
                     fw_version=fw_version,
                     version=version,
+                    capabilities=capabilities,
+                    image_crc=image_crc,
+                    wake_reason=wake_reason,
+                    wake_counter=wake_counter,
                 )
 
             else:

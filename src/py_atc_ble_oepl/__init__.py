@@ -28,7 +28,13 @@ from .exceptions import (
     ProtocolError,
 )
 from .firmware import FIRMWARE_URL, ATCFirmware, FirmwareError, firmware_version
-from .models.advertising import AdvertisingData
+from .models.advertising import (
+    BLANK_IMAGE_CRC,
+    CAPABILITY_ADV_EXTENDED,
+    AdvertisingData,
+    WakeReason,
+    image_crc,
+)
 from .models.capabilities import DeviceCapabilities
 from .models.device_config import DeviceConfig
 from .models.device_types import DEVICE_TYPES, SCREEN_TYPE_COLOR_SCHEME, get_device_type_name, guess_manufacturer
@@ -47,6 +53,8 @@ __all__ = [
     "DeviceCapabilities",
     "DeviceConfig",
     "AdvertisingData",
+    "WakeReason",
+    "image_crc",
     # Protocol (for parsing advertisements from an external scanner, e.g. the
     # Home Assistant bluetooth component, without running our own discovery)
     "ATCProtocol",
@@ -75,4 +83,6 @@ __all__ = [
     # Constants
     "SERVICE_UUID",
     "MANUFACTURER_ID",
+    "BLANK_IMAGE_CRC",
+    "CAPABILITY_ADV_EXTENDED",
 ]

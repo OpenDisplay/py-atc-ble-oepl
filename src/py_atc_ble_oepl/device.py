@@ -14,6 +14,7 @@ from PIL import Image
 from .exceptions import ATCError
 from .firmware import ATCFirmware
 from .imaging.uploader import BLEImageUploader
+from .models.advertising import image_crc
 from .models.capabilities import DeviceCapabilities
 from .models.device_config import DeviceConfig
 from .models.device_types import SCREEN_TYPE_COLOR_SCHEME
@@ -176,6 +177,7 @@ class ATCDevice:
         self._metadata: DeviceMetadata | None = None
         self._connection: BLEConnection | None = None
         self._lock = asyncio.Lock()
+        self._image_crc: int | None = None
 
     async def __aenter__(self) -> "ATCDevice":
         """Context manager entry - connect and optionally auto-interrogate."""
@@ -350,6 +352,8 @@ class ATCDevice:
 
             uploader = BLEImageUploader(self._connection, self.mac_address, progress_callback=progress_callback)
             success = await uploader.upload_image_block_based(dithered, self._metadata.color_scheme, compress=compress)
+            if success and uploader.data_ver is not None:
+                self._image_crc = image_crc(uploader.data_ver)
             return success
 
     async def update_firmware(
@@ -419,6 +423,16 @@ class ATCDevice:
         if self._capabilities:
             return ColorScheme.from_value(self._capabilities.color_scheme)
         return None
+
+    @property
+    def image_crc(self) -> int | None:
+        """The CRC the tag advertises while it shows the image last uploaded here.
+
+        Compare it with ``AdvertisingData.image_crc`` to tell, without
+        connecting, whether the tag still shows that image. None before an
+        upload has succeeded.
+        """
+        return self._image_crc
 
     @property
     def device_config(self) -> DeviceConfig | None:
