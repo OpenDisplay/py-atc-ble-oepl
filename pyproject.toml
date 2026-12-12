@@ -51,9 +51,10 @@ dev = [
 atc-ble = "py_atc_ble_oepl.cli:main"
 
 [project.urls]
-Homepage = "https://opendisplay.org"
-Repository = "https://github.com/OpenDisplay-org/py-atc-ble-oepl"
-Documentation = "https://github.com/OpenDisplay-org/py-atc-ble-oepl#readme"
+Homepage = "https://openepaperlink.org"
+Repository = "https://github.com/OpenEPaperLink/py-atc-ble-oepl"
+Documentation = "https://github.com/OpenEPaperLink/py-atc-ble-oepl#readme"
+Issues = "https://github.com/OpenEPaperLink/py-atc-ble-oepl/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/py_atc_ble_oepl"]

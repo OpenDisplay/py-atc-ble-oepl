@@ -1,4 +1,4 @@
-[![Tests](https://github.com/OpenDisplay-org/py-atc-ble-oepl/actions/workflows/test.yml/badge.svg)](https://github.com/OpenDisplay-org/py-atc-ble-oepl/actions/workflows/test.yml)
+[![Tests](https://github.com/OpenEPaperLink/py-atc-ble-oepl/actions/workflows/test.yml/badge.svg)](https://github.com/OpenEPaperLink/py-atc-ble-oepl/actions/workflows/test.yml)
 [![PyPI](https://img.shields.io/pypi/v/py-atc-ble-oepl)](https://pypi.org/project/py-atc-ble-oepl/)
 [![Python Version](https://img.shields.io/pypi/pyversions/py-atc-ble-oepl)](https://pypi.org/project/py-atc-ble-oepl/)
 
@@ -205,7 +205,7 @@ This library is based on the work of [Aaron (atc1441)](https://github.com/atc144
 ## Development
 
 ```bash
-git clone https://github.com/OpenDisplay-org/py-atc-ble-oepl.git
+git clone https://github.com/OpenEPaperLink/py-atc-ble-oepl.git
 cd py-atc-ble-oepl
 uv sync --all-extras
 
