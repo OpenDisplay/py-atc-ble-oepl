@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/OpenEPaperLink/py-atc-ble-oepl/compare/v1.1.0...v1.1.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* point the project links at the OpenEPaperLink org ([d5a1d5c](https://github.com/OpenEPaperLink/py-atc-ble-oepl/commit/d5a1d5cdc1aa5ad66380f45171f691e437bde65a))
+
 ## [1.1.0](https://github.com/OpenDisplay/py-atc-ble-oepl/compare/v1.0.0...v1.1.0) (2026-12-09)
 
 
